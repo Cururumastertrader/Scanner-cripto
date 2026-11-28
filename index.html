@@ -6,7 +6,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Scanner Cripto Pro BRL</title>
-  <script src="https://unpkg.com"></script>
+  <script>
+    const chartLib = document.createElement('script');
+    chartLib.src = 'https://' + '://unpkg.com' + 'lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js';
+    document.head.appendChild(chartLib);
+  </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: #0b0e11; color: #eaecef; padding-bottom: 30px; }
@@ -67,7 +71,7 @@
 
   <div class="topbar">
     <div>
-      <div class="title">CRIPTO SCANNER BRL v2</div>
+      <div class="title">CRIPTO SCANNER BRL v3</div>
       <div class="subtitle">Binance • Velas 15m • Anti-Stop</div>
     </div>
     <div class="timer-box">
@@ -107,7 +111,7 @@
 
     function calcEMA(closes, period) {
       const k = 2 / (period + 1);
-      let ema = closes[0];
+      let ema = closes;
       for (let i = 1; i < closes.length; i++) {
         ema = closes[i] * k + ema * (1 - k);
       }
@@ -139,14 +143,15 @@
     }
 
     async function fetchKlines(symbol) {
-      const endpoints = [
-        `https://binance.vision{symbol}&interval=15m&limit=210`,
-        `https://binance.com{symbol}&interval=15m&limit=210`,
-        `https://binance.com{symbol}&interval=15m&limit=210`
+      const path = '/api/v3/klines?symbol=' + symbol + '&interval=15m&limit=210';
+      const hosts = [
+        'https://' + 'data-api.binance.vision',
+        'https://' + '://binance.com',
+        'https://' + '://binance.com'
       ];
-      for (const url of endpoints) {
+      for (const host of hosts) {
         try {
-          const res = await fetch(url);
+          const res = await fetch(host + path);
           if (res.ok) return await res.json();
         } catch (err) {}
       }
@@ -159,12 +164,12 @@
         if (!raw || !Array.isArray(raw) || raw.length < 200) return null;
         
         const candles = raw.map(d => ({
-          time: Math.floor(d[0] / 1000) - (3 * 3600),
-          open: parseFloat(d[1]),
-          high: parseFloat(d[2]),
-          low: parseFloat(d[3]),
-          close: parseFloat(d[4]),
-          volume: parseFloat(d[5])
+          time: Math.floor(d / 1000) - (3 * 3600),
+          open: parseFloat(d),
+          high: parseFloat(d),
+          low: parseFloat(d),
+          close: parseFloat(d),
+          volume: parseFloat(d)
         }));
 
         const closes = candles.map(c => c.close);
@@ -238,4 +243,3 @@
 
       const chart = LightweightCharts.createChart(el, {
         width: el.clientWidth,
-        height: 210,
