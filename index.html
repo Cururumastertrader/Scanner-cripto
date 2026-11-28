@@ -71,7 +71,7 @@
 
   <div class="topbar">
     <div>
-      <div class="title">CRIPTO SCANNER BRL v3</div>
+      <div class="title">CRIPTO SCANNER BRL v4</div>
       <div class="subtitle">Binance • Velas 15m • Anti-Stop</div>
     </div>
     <div class="timer-box">
@@ -82,7 +82,7 @@
 
   <div class="section-title">🔥 Top 3 Oportunidades (Gráfico 15m)</div>
   <div class="top3-container" id="top3-container">
-    <div style="padding: 20px; text-align: center; color: #f0b90b;">Conectando aos servidores da Binance...</div>
+    <div style="padding: 20px; text-align: center; color: #f0b90b;">Buscando velas na Binance...</div>
   </div>
 
   <div class="section-title">📊 Ranking Top 10 Day Trade (BRL)</div>
@@ -111,9 +111,9 @@
 
     function calcEMA(closes, period) {
       const k = 2 / (period + 1);
-      let ema = closes;
+      let ema = closes.at(0);
       for (let i = 1; i < closes.length; i++) {
-        ema = closes[i] * k + ema * (1 - k);
+        ema = closes.at(i) * k + ema * (1 - k);
       }
       return ema;
     }
@@ -121,7 +121,7 @@
     function calcRSI(closes, period = 14) {
       let gains = 0, losses = 0;
       for (let i = closes.length - period; i < closes.length; i++) {
-        const diff = closes[i] - closes[i - 1];
+        const diff = closes.at(i) - closes.at(i - 1);
         if (diff >= 0) gains += diff;
         else losses -= diff;
       }
@@ -133,9 +133,9 @@
     function calcATR(candles, period = 14) {
       let trSum = 0;
       for (let i = candles.length - period; i < candles.length; i++) {
-        const h = candles[i].high;
-        const l = candles[i].low;
-        const pc = candles[i - 1].close;
+        const h = candles.at(i).high;
+        const l = candles.at(i).low;
+        const pc = candles.at(i - 1).close;
         const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
         trSum += tr;
       }
@@ -164,16 +164,16 @@
         if (!raw || !Array.isArray(raw) || raw.length < 200) return null;
         
         const candles = raw.map(d => ({
-          time: Math.floor(d / 1000) - (3 * 3600),
-          open: parseFloat(d),
-          high: parseFloat(d),
-          low: parseFloat(d),
-          close: parseFloat(d),
-          volume: parseFloat(d)
+          time: Math.floor(d.at(0) / 1000) - (3 * 3600),
+          open: parseFloat(d.at(1)),
+          high: parseFloat(d.at(2)),
+          low: parseFloat(d.at(3)),
+          close: parseFloat(d.at(4)),
+          volume: parseFloat(d.at(5))
         }));
 
         const closes = candles.map(c => c.close);
-        const current = candles[candles.length - 1];
+        const current = candles.at(-1);
         const price = current.close;
 
         const ema9 = calcEMA(closes, 9);
@@ -242,4 +242,3 @@
       if (!el || typeof LightweightCharts === 'undefined') return;
 
       const chart = LightweightCharts.createChart(el, {
-        width: el.clientWidth,
