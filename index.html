@@ -78,7 +78,7 @@
 
   <div class="section-title">🔥 Top 3 Oportunidades (Gráfico 15m)</div>
   <div class="top3-container" id="top3-container">
-    <div style="padding: 20px; text-align: center; color: #848e9c;">Analisando mercado na Binance...</div>
+    <div style="padding: 20px; text-align: center; color: #848e9c;">Buscando cotações ao vivo na Binance...</div>
   </div>
 
   <div class="section-title">📊 Ranking Top 10 Day Trade (BRL)</div>
@@ -94,8 +94,8 @@
       { symbol: 'DOGEBRL', name: 'Dogecoin' },
       { symbol: 'ADABRL', name: 'Cardano' },
       { symbol: 'LINKBRL', name: 'Chainlink' },
-      { symbol: 'AVAXBRL', name: 'Avalanche' },
-      { symbol: 'SUIBRL', name: 'Sui' }
+      { symbol: 'DOTBRL', name: 'Polkadot' },
+      { symbol: 'LTCBRL', name: 'Litecoin' }
     ];
 
     let secondsLeft = 45;
@@ -138,11 +138,24 @@
       return trSum / period;
     }
 
+    async function fetchKlines(symbol) {
+      const endpoints = [
+        `https://binance.vision{symbol}&interval=15m&limit=210`,
+        `https://binance.com{symbol}&interval=15m&limit=210`
+      ];
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) return await res.json();
+        } catch (err) {}
+      }
+      return null;
+    }
+
     async function analyzePair(pair) {
       try {
-        const res = await fetch(`https://binance.com{pair.symbol}&interval=15m&limit=210`);
-        if (!res.ok) return null;
-        const raw = await res.json();
+        const raw = await fetchKlines(pair.symbol);
+        if (!raw || !Array.isArray(raw) || raw.length < 200) return null;
         
         const candles = raw.map(d => ({
           time: Math.floor(d[0] / 1000) - (3 * 3600),
@@ -226,14 +239,3 @@
         width: el.clientWidth,
         height: 210,
         layout: { background: { color: '#0b0e11' }, textColor: '#848e9c' },
-        grid: { vertLines: { color: '#1e2329' }, horzLines: { color: '#1e2329' } },
-        timeScale: { timeVisible: true, secondsVisible: false, borderColor: '#2b3139' },
-        rightPriceScale: { borderColor: '#2b3139' }
-      });
-
-      const candleSeries = chart.addCandlestickSeries({
-        upColor: '#0ecb81',
-        downColor: '#f6465d',
-        borderVisible: false,
-        wickUpColor: '#0ecb81',
-        wickDownColor: '#f6465d'
