@@ -67,7 +67,7 @@
 
   <div class="topbar">
     <div>
-      <div class="title">CRIPTO SCANNER BRL</div>
+      <div class="title">CRIPTO SCANNER BRL v2</div>
       <div class="subtitle">Binance • Velas 15m • Anti-Stop</div>
     </div>
     <div class="timer-box">
@@ -78,7 +78,7 @@
 
   <div class="section-title">🔥 Top 3 Oportunidades (Gráfico 15m)</div>
   <div class="top3-container" id="top3-container">
-    <div style="padding: 20px; text-align: center; color: #848e9c;">Buscando cotações ao vivo na Binance...</div>
+    <div style="padding: 20px; text-align: center; color: #f0b90b;">Conectando aos servidores da Binance...</div>
   </div>
 
   <div class="section-title">📊 Ranking Top 10 Day Trade (BRL)</div>
@@ -141,6 +141,7 @@
     async function fetchKlines(symbol) {
       const endpoints = [
         `https://binance.vision{symbol}&interval=15m&limit=210`,
+        `https://binance.com{symbol}&interval=15m&limit=210`,
         `https://binance.com{symbol}&interval=15m&limit=210`
       ];
       for (const url of endpoints) {
@@ -238,4 +239,3 @@
       const chart = LightweightCharts.createChart(el, {
         width: el.clientWidth,
         height: 210,
-        layout: { background: { color: '#0b0e11' }, textColor: '#848e9c' },
