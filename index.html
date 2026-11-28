@@ -1,0 +1,336 @@
+Ter uma conta no GitHub já resolve 80% do trabalho. Com o GitHub Pages, você transforma aquele código em um site gratuito e privado (ou público) que abre direto no Safari do iPhone como um aplicativo, sem precisar instalar programas complexos nem entender de programação.
+Siga exatamente estes 4 passos pelo próprio Safari do seu iPhone:
+
+Passo 1: Criar o projeto no GitHub
+
+1. Abra o Safari no iPhone, acesse github.com e faça login na sua conta.
+2. Toque no botão + (no canto superior direito) e escolha New repository (Novo repositório).
+3. Em Repository name, digite um nome simples, por exemplo: scanner-cripto.
+4. Deixe marcado como Public (necessário para usar a hospedagem gratuita do GitHub Pages).
+5. Role até o final e toque no botão verde Create repository.
+
+Passo 2: Colar o código da plataforma
+
+1. Na tela que abrir, procure e toque no link azul creating a new file (criando um novo arquivo).
+2. No campo de nome do arquivo (Name your file...), digite exatamente: index.html (precisa ter esse nome exato).
+3. Antes de colar o código, atenção a uma correção importante: no código anterior faltou uma linha do espaço do gráfico dentro do card. Copie este código completo e corrigido abaixo (toque em Copiar no canto do bloco):
+html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Scanner Cripto Pro BRL</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #0b0e11; color: #eaecef; padding-bottom: 30px; }
+    
+    .topbar { position: sticky; top: 0; z-index: 100; background: #181a20; padding: 14px 16px; border-bottom: 1px solid #2b3139; display: flex; justify-content: space-between; align-items: center; }
+    .title { font-size: 16px; font-weight: 700; color: #f0b90b; }
+    .subtitle { font-size: 11px; color: #848e9c; }
+    .timer-box { display: flex; align-items: center; gap: 8px; }
+    .timer { background: #2b3139; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; color: #0ecb81; }
+    .btn-refresh { background: #f0b90b; color: #000; border: none; padding: 6px 10px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; }
+
+    .section-title { padding: 16px 16px 8px; font-size: 14px; font-weight: 700; color: #848e9c; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .top3-container { padding: 0 12px; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: #181a20; border: 1px solid #2b3139; border-radius: 12px; overflow: hidden; }
+    .card.buy-ready { border: 1.5px solid #0ecb81; box-shadow: 0 0 15px rgba(14, 203, 129, 0.12); }
+    
+    .card-header { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2b3139; }
+    .coin-info { display: flex; align-items: center; gap: 8px; }
+    .rank-badge { background: #f0b90b; color: #000; font-weight: 800; font-size: 12px; padding: 2px 7px; border-radius: 4px; }
+    .coin-name { font-size: 17px; font-weight: 700; }
+    .coin-price { font-size: 16px; font-weight: 700; }
+
+    .signal-banner { padding: 8px 14px; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .sig-green { background: rgba(14, 203, 129, 0.15); color: #0ecb81; }
+    .sig-yellow { background: rgba(240, 185, 11, 0.15); color: #f0b90b; }
+    .sig-red { background: rgba(246, 70, 93, 0.15); color: #f6465d; }
+
+    .chart-box { width: 100%; height: 210px; background: #0b0e11; }
+
+    .trade-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; background: #1e2329; }
+    .trade-item { background: #181a20; padding: 8px; border-radius: 8px; text-align: center; }
+    .t-label { font-size: 10px; color: #848e9c; margin-bottom: 3px; text-transform: uppercase; }
+    .t-val { font-size: 13px; font-weight: 700; }
+    .t-sub { font-size: 10px; margin-top: 2px; }
+    .c-entry { color: #eaecef; }
+    .c-stop { color: #f6465d; }
+    .c-target { color: #0ecb81; }
+
+    .checklist { padding: 10px 14px; font-size: 11px; color: #848e9c; display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid #2b3139; }
+    .chk-item { background: #2b3139; padding: 3px 8px; border-radius: 4px; }
+    .chk-ok { color: #0ecb81; }
+    .chk-no { color: #f6465d; }
+
+    .top10-list { margin: 0 12px; background: #181a20; border-radius: 12px; border: 1px solid #2b3139; overflow: hidden; }
+    .row-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #2b3139; font-size: 13px; }
+    .row-item:last-child { border-bottom: none; }
+    .row-left { display: flex; align-items: center; gap: 10px; }
+    .row-num { color: #848e9c; font-weight: bold; width: 18px; }
+    .row-sym { font-weight: 700; }
+    .row-score { font-size: 11px; color: #848e9c; }
+    .row-right { text-align: right; }
+    .row-price { font-weight: 600; }
+    .row-status { font-size: 11px; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div>
+      <div class="title">CRIPTO SCANNER BRL</div>
+      <div class="subtitle">Binance • Velas 15m • Anti-Stop</div>
+    </div>
+    <div class="timer-box">
+      <div class="timer" id="countdown">45s</div>
+      <button class="btn-refresh" onclick="runScanner()">↻</button>
+    </div>
+  </div>
+
+  <div class="section-title">🔥 Top 3 Oportunidades (Gráfico 15m)</div>
+  <div class="top3-container" id="top3-container">
+    <div style="padding: 20px; text-align: center; color: #848e9c;">Analisando mercado na Binance...</div>
+  </div>
+
+  <div class="section-title">📊 Ranking Top 10 Day Trade (BRL)</div>
+  <div class="top10-list" id="top10-list"></div>
+
+  <script>
+    const PAIRS = [
+      { symbol: 'BTCBRL', name: 'Bitcoin' },
+      { symbol: 'ETHBRL', name: 'Ethereum' },
+      { symbol: 'SOLBRL', name: 'Solana' },
+      { symbol: 'XRPBRL', name: 'XRP' },
+      { symbol: 'BNBBRL', name: 'BNB' },
+      { symbol: 'DOGEBRL', name: 'Dogecoin' },
+      { symbol: 'ADABRL', name: 'Cardano' },
+      { symbol: 'LINKBRL', name: 'Chainlink' },
+      { symbol: 'AVAXBRL', name: 'Avalanche' },
+      { symbol: 'SUIBRL', name: 'Sui' }
+    ];
+
+    let secondsLeft = 45;
+
+    function formatBRL(val) {
+      const decimals = val < 10 ? 4 : 2;
+      return 'R$ ' + val.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function calcEMA(closes, period) {
+      const k = 2 / (period + 1);
+      let ema = closes;
+      for (let i = 1; i < closes.length; i++) {
+        ema = closes[i] * k + ema * (1 - k);
+      }
+      return ema;
+    }
+
+    function calcRSI(closes, period = 14) {
+      let gains = 0, losses = 0;
+      for (let i = closes.length - period; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      if (losses === 0) return 100;
+      const rs = (gains / period) / (losses / period);
+      return 100 - (100 / (1 + rs));
+    }
+
+    function calcATR(candles, period = 14) {
+      let trSum = 0;
+      for (let i = candles.length - period; i < candles.length; i++) {
+        const h = candles[i].high;
+        const l = candles[i].low;
+        const pc = candles[i - 1].close;
+        const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+        trSum += tr;
+      }
+      return trSum / period;
+    }
+
+    async function analyzePair(pair) {
+      try {
+        const res = await fetch(`https://binance.com{pair.symbol}&interval=15m&limit=210`);
+        const raw = await res.json();
+        
+        const candles = raw.map(d => ({
+          time: d / 1000,
+          open: parseFloat(d),
+          high: parseFloat(d),
+          low: parseFloat(d),
+          close: parseFloat(d),
+          volume: parseFloat(d)
+        }));
+
+        const closes = candles.map(c => c.close);
+        const current = candles[candles.length - 1];
+        const price = current.close;
+
+        const ema9 = calcEMA(closes, 9);
+        const ema21 = calcEMA(closes, 21);
+        const ema200 = calcEMA(closes, 200);
+        const rsi = calcRSI(closes, 14);
+        const atr = calcATR(candles, 14);
+
+        const recentVols = candles.slice(-21, -1).map(c => c.volume);
+        const avgVol = recentVols.reduce((a, b) => a + b, 0) / recentVols.length;
+        const volOk = current.volume >= avgVol * 1.05;
+
+        const macroBull = price > ema200;
+        const microBull = ema9 > ema21 && price > ema9;
+        const rsiSafe = rsi >= 45 && rsi <= 68;
+
+        let score = 0;
+        if (macroBull) score += 35;
+        if (microBull) score += 30;
+        if (rsiSafe) score += 20;
+        if (volOk) score += 15;
+
+        const last6Lows = candles.slice(-6).map(c => c.low);
+        const swingLow = Math.min(...last6Lows);
+        const stopLoss = Math.min(swingLow - (atr * 0.3), price - (atr * 1.5));
+        const risk = price - stopLoss;
+        const takeProfit = price + (risk * 2.0);
+
+        const stopPct = ((stopLoss - price) / price) * 100;
+        const targetPct = ((takeProfit - price) / price) * 100;
+
+        let status = 'AGUARDAR';
+        let statusClass = 'sig-yellow';
+
+        if (score >= 85) {
+          status = 'ENTRADA LIBERADA';
+          statusClass = 'sig-green';
+        } else if (!macroBull || rsi > 72) {
+          status = 'NÃO ENTRAR';
+          statusClass = 'sig-red';
+        }
+
+        return {
+          ...pair, price, candles, score, status, statusClass,
+          stopLoss, takeProfit, stopPct, targetPct,
+          checks: { macroBull, microBull, rsiSafe, volOk, rsi }
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function renderCardChart(containerId, candles) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+
+      const chart = LightweightCharts.createChart(container, {
+        layout: { background: { color: '#0b0e11' }, textColor: '#848e9c' },
+        grid: { vertLines: { color: '#1e2329' }, horzLines: { color: '#1e2329' } },
+        timeScale: { timeVisible: true, secondsVisible: false },
+        rightPriceScale: { borderColor: '#2b3139' },
+        width: container.clientWidth,
+        height: 210
+      });
+
+      const series = chart.addCandlestickSeries({
+        upColor: '#0ecb81', downColor: '#f6465d', borderVisible: false,
+        wickUpColor: '#0ecb81', wickDownColor: '#f6465d'
+      });
+
+      series.setData(candles.slice(-60));
+      chart.timeScale().fitContent();
+    }
+
+    async function runScanner() {
+      secondsLeft = 45;
+      document.getElementById('countdown').innerText = 'Atualizando...';
+
+      const results = (await Promise.all(PAIRS.map(p => analyzePair(p)))).filter(Boolean);
+Use o código com cuidado.
+results.sort((a, b) => b.score - a.score);
+const top3 = results.slice(0, 3);
+const top3El = document.getElementById('top3-container');
+top3El.innerHTML = '';
+top3.forEach((coin, idx) => {
+const isReady = coin.status === 'ENTRADA LIBERADA';
+const chartId = chart-top-${idx};
+const cardHTML = `
+
+
+
+#${idx + 1}
+${coin.symbol.replace('BRL', '/BRL')}
+
+${formatBRL(coin.price)}
+● ${coin.status}
+Score: ${coin.score}/100
+Entrar até
+${formatBRL(coin.price)}
+Preço Atual
+
+
+Stop Loss
+${formatBRL(coin.stopLoss)}
+${coin.stopPct.toFixed(2)}%
+
+
+Alvo Venda
+${formatBRL(coin.takeProfit)}
++${coin.targetPct.toFixed(2)}%
+
+${coin.checks.macroBull ? '✓' : '✗'} EMA 200
+${coin.checks.microBull ? '✓' : '✗'} Tendência 15m
+${coin.checks.rsiSafe ? '✓' : '✗'} RSI (${coin.checks.rsi.toFixed(0)})
+${coin.checks.volOk ? '✓' : '✗'} Volume
+
+
+`;
+top3El.insertAdjacentHTML('beforeend', cardHTML);
+renderCardChart(chartId, coin.candles);
+});
+const top10El = document.getElementById('top10-list');
+top10El.innerHTML = results.map((c, i) => {
+const color = c.status === 'ENTRADA LIBERADA' ? '#0ecb81' : (c.status === 'AGUARDAR' ? '#f0b90b' : '#f6465d');
+return <div class="row-item"> <div class="row-left"> <span class="row-num">${i + 1}</span> <div> <div class="row-sym">${c.symbol.replace('BRL', '/BRL')} <span style="font-weight:400; color:#848e9c; font-size:11px;">(${c.name})</span></div> <div class="row-score">Score: ${c.score}/100 • RSI: ${c.checks.rsi.toFixed(0)}</div> </div> </div> <div class="row-right"> <div class="row-price">${formatBRL(c.price)}</div> <div class="row-status" style="color:${color}">${c.status}</div> </div> </div>;
+}).join('');
+}
+setInterval(() => {
+secondsLeft--;
+if (secondsLeft <= 0) {
+runScanner();
+} else {
+document.getElementById('countdown').innerText = ${secondsLeft}s;
+}
+}, 1000);
+runScanner();
+
+
+
+4. Cole o código na área grande de texto do GitHub.
+5. Toque no botão verde **Commit changes...** (no canto superior direito) e depois confirme tocando novamente em **Commit changes**.
+
+---
+
+### Passo 3: Transformar o código em um site ao vivo
+1. Ainda dentro do seu repositório no GitHub, toque na aba **Settings** (Configurações — ícone de engrenagem no menu superior; se não aparecer, toque nos três pontinhos `...`).
+2. No menu lateral (ou rolando a página), toque em **Pages**.
+3. Em **Build and deployment -> Branch**, mude de *None* para **`main`** (deixe a pasta como `/ (root)`) e toque em **Save**.
+4. Aguarde **1 a 2 minutos** e atualize a página. Vai aparecer um quadro no topo dizendo: *"Your site is live at `https://seu-usuario.github.io/scanner-cripto/`"*.
+
+---
+
+### Passo 4: Instalar como Aplicativo no iPhone
+1. Toque nesse link do seu site para abrir a plataforma no Safari.
+2. Na barra inferior do Safari, toque no ícone de **Compartilhar** (o quadrado com uma seta apontando para cima).
+3. Role para baixo e toque em **Adicionar à Tela de Início** -> **Adicionar**.
+
+Pronto! Agora você terá um ícone na tela inicial do seu iPhone que abre a sua plataforma em tela cheia, atualizando os Top 10 e os gráficos de 15 minutos da Binance a cada 45 segundos.
+
+<FollowUp>
+Comece pelo **Passo 1 e 2** no seu iPhone. Se travar em algum botão do GitHub ou quiser me avisar assim que o link ficar no ar, me chame aqui que eu te ajudo na hora!
+</FollowUp>
