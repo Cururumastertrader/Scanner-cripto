@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CRIPTO SCANNER BRL - V6</title>
+<title>CRIPTO SCANNER BRL - V10 FINAL</title>
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -18,6 +18,10 @@ h1{color:#FFD700;font-size:20px;text-align:center}
 .ok{background:#0a2e1f;border:1px solid #00FF88;color:#00FF88}
 .warn{background:#2e1a00;border:1px solid #FFAA00;color:#FFAA00}
 .bad{background:#2e0a0a;border:1px solid #ff4444;color:#ff6b6b}
+.banca{background:#111;border:1px solid #FFD700;border-radius:10px;padding:10px;margin-top:10px;display:flex;gap:8px;align-items:center;font-size:13px}
+.banca input{background:#222;color:#FFD700;border:1px solid #444;border-radius:8px;padding:8px;width:110px;font-size:14px;font-weight:bold}
+.banca small{color:#aaa}
+.hist{background:#111;border-radius:10px;padding:10px;margin-top:10px;font-size:12px;line-height:1.6}
 .card{background:#111;border:2px solid #333;border-radius:14px;padding:12px;margin-top:14px;overflow:hidden}
 .card.green{border-color:#00FF88}
 .card.red{border-color:#ff4444}
@@ -30,6 +34,8 @@ h1{color:#FFD700;font-size:20px;text-align:center}
 .b-red{background:#ff4444;color:#fff}
 .b-yellow{background:#FFAA00;color:#000}
 .motivo{font-size:12px;color:#FFAA00;margin-top:4px}
+.sr{display:flex;gap:6px;margin-top:8px;font-size:12px}
+.sr div{flex:1;background:#1a1a1a;padding:7px;border-radius:8px;text-align:center}
 .chart{height:220px;margin-top:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:10px;text-align:center}
 .grid div{background:#1a1a1a;padding:8px 2px;border-radius:8px}
@@ -39,146 +45,149 @@ h1{color:#FFD700;font-size:20px;text-align:center}
 .grid .down{color:#ff4444}
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;font-size:12px}
 .checks div{background:#1a1a1a;padding:7px;border-radius:8px}
-.okc{color:#00FF88}.badc{color:#ff4444}
 .caminho{background:#1a1a1a;padding:10px;border-radius:10px;margin-top:10px;font-size:13px;line-height:1.7}
 .caminho b{color:#FFD700}
+.btn{width:100%;padding:12px;border:none;border-radius:10px;font-weight:bold;font-size:14px;margin-top:10px;cursor:pointer}
+.btn-copy{background:#FFD700;color:#000}
+.btn-alert{background:#222;color:#fff;border:1px solid #444}
 .ranking{margin-top:18px}
 .ranking h2{font-size:15px;margin-bottom:8px}
 .row{display:flex;justify-content:space-between;align-items:center;background:#111;padding:10px;border-radius:10px;margin-bottom:6px;font-size:13px}
 .row small{color:#aaa;display:block;font-size:11px}
-.loading{text-align:center;padding:30px;color:#aaa}
 </style>
 </head>
 <body>
 <div class="top">
 <h1>CRIPTO SCANNER BRL</h1>
-<div class="sub">Binance • Velas 15m • Anti-Stop • V6 com Travas V5</div>
+<div class="sub">Binance • Velas 15m • Anti-Stop • V10 FINAL - 10 Melhorias</div>
 <div class="bar"><span>🟢 VIVO • Atualiza 30s</span><span class="count">Atualizando em <b id="timer">30s</b></span><span style="cursor:pointer" onclick="carregar()">↻</span></div>
 </div>
-
-<div id="status" class="status ok">Analisando mercado na Binance...</div>
+<div id="status" class="status ok">Analisando mercado...</div>
+<div class="banca">💰 Minha banca: R$ <input id="banca" type="number" value="500" oninput="localStorage.setItem('banca',this.value);carregar()"> <small>• Risco 1% por trade</small></div>
+<div class="hist" id="hist">📈 Histórico: carregando...</div>
 <div id="lista"></div>
-
 <div class="ranking"><h2>📊 RANKING TOP 10 DAY TRADE (BRL)</h2><div id="rank"></div></div>
-
+<button class="btn btn-alert" onclick="ativarSom()">🔔 ATIVAR ALERTA SONORO (clica 1x)</button>
 <script>
 const MOEDAS=[["BNBBRL","BNB"],["BTCBRL","Bitcoin"],["ETHBRL","Ethereum"],["SOLBRL","Solana"],["XRPBRL","XRP"],["DOGEBRL","Dogecoin"],["ADABRL","Cardano"],["LINKBRL","Chainlink"],["AVAXBRL","Avalanche"],["SUIBRL","Sui"]];
-let tempo=30;
+let tempo=30, somAtivo=false, ultimoAlerta={};
+function ativarSom(){somAtivo=true;try{let a=new (window.AudioContext||window.webkitAudioContext)();a.resume();}catch(e){}alert("Alerta ativado! Vai apitar quando aparecer COMPRA"); }
+function apitar(){if(!somAtivo)return;try{let a=new (window.AudioContext||window.webkitAudioContext)();let o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();o.stop(a.currentTime+0.4);if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}}
+if(localStorage.getItem('banca'))document.getElementById('banca').value=localStorage.getItem('banca');
 setInterval(()=>{tempo--;if(tempo<=0){tempo=30;carregar()}document.getElementById('timer').innerText=tempo+'s'},1000);
-
 async function fetchKlines(sym,interval,limit){
-  const urls=[
-    `https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${limit}`,
-    `https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${limit}`
-  ];
-  for(let u of urls){
-    try{let r=await fetch(u);let j=await r.json();if(Array.isArray(j)&&j.length>10)return j;}catch(e){}
-  }
+  const urls=[`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${limit}`,`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${limit}`];
+  for(let u of urls){try{let r=await fetch(u);let j=await r.json();if(Array.isArray(j)&&j.length>10)return j;}catch(e){}}
   return null;
 }
 function ema(arr,p){let k=2/(p+1),e=arr[0];for(let i=1;i<arr.length;i++)e=arr[i]*k+e*(1-k);return e}
 function rsiCalc(closes){let g=0,l=0;for(let i=closes.length-14;i<closes.length;i++){let d=closes[i]-closes[i-1];if(d>0)g+=d;else l-=d}let rs=(g/14)/((l/14)||0.0001);return 100-(100/(1+rs))}
-function atrCalc(kl){let trs=[];for(let i=1;i<kl.length;i++){let h=parseFloat(kl[i][2]),l=parseFloat(kl[i][3]),pc=parseFloat(kl[i-1][4]);trs.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)))}let s=trs.slice(-14).reduce((a,b)=>a+b,0)/14;return s}
-
+function atrCalc(kl){let trs=[];for(let i=1;i<kl.length;i++){let h=parseFloat(kl[i][2]),l=parseFloat(kl[i][3]),pc=parseFloat(kl[i-1][4]);trs.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)))}return trs.slice(-14).reduce((a,b)=>a+b,0)/14}
+function copiar(txt,btn){navigator.clipboard.writeText(txt).then(()=>{btn.innerText="✅ COPIADO!";setTimeout(()=>btn.innerText="📋 COPIAR ORDEM P/ BINANCE",1500)})}
+function salvarHist(sym,entrada,stop,alvo){
+  let h=JSON.parse(localStorage.getItem('histScanner')||'[]');
+  let agora=Date.now();
+  if(h.length&&h[h.length-1].sym===sym&&agora-h[h.length-1].t<30*60*1000)return;
+  h.push({sym,entrada,stop,alvo,t:agora,resultado:'ABERTO'});
+  if(h.length>20)h=h.slice(-20);
+  localStorage.setItem('histScanner',JSON.stringify(h));
+}
 async function carregar(){
-  let agora=new Date();let horaBrasilia=new Date(agora.toLocaleString("en-US",{timeZone:"America/Sao_Paulo"}));
-  let H=horaBrasilia.getHours(),M=horaBrasilia.getMinutes();
-  let bloqueado = (H>=23||H<8);
-  let emNoticia = (H==14&&M>=30)||(H==15)||(H==16&&M==0);
-  let dados=[];
-  let btcVar24=0;
+  let agora=new Date();let hb=new Date(agora.toLocaleString("en-US",{timeZone:"America/Sao_Paulo"}));
+  let H=hb.getHours(),M=hb.getMinutes();
+  let bloqueado=(H>=23||H<8);
+  let emNoticia=(H==14&&M>=30)||(H==15)||(H==16&&M==0);
+  let banca=parseFloat(document.getElementById('banca').value)||500;
+  let dados=[];let btcVar24=0;let mediaAlts=0;
   for(let [sym,nome] of MOEDAS){
-    let kl=await fetchKlines(sym,"15m",200);
-    if(!kl)continue;
-    let closes=kl.map(k=>parseFloat(k[4]));
-    let vols=kl.map(k=>parseFloat(k[5]));
-    let preco=closes[closes.length-1];
+    let kl=await fetchKlines(sym,"15m",200);if(!kl)continue;
+    // 1 - TRAVA VELA FECHADA: usa vela fechada para sinal, preco atual só para exibir
+    let klFechada=kl.slice(0,-1);
+    let closes=klFechada.map(k=>parseFloat(k[4]));
+    let closesFull=kl.map(k=>parseFloat(k[4]));
+    let vols=klFechada.map(k=>parseFloat(k[5]));
+    let preco=closesFull[closesFull.length-1];
+    let precoFechado=closes[closes.length-1];
     let rsi=rsiCalc(closes);
     let e9=ema(closes,9),e21=ema(closes,21),e200=ema(closes,200);
-    let volM=vols.slice(-21,-1).reduce((a,b)=>a+b,0)/20;
+    // Volume corrigido - vela fechada
     let volA=vols[vols.length-1];
+    let volM=vols.slice(-21,-1).reduce((a,b)=>a+b,0)/20;
     let vr=volM>0?volA/volM:0;
-    let atr=atrCalc(kl);
-    let atrPct=atr/preco;
-    let stopPct=Math.max(0.005,Math.min(0.012,atrPct*1.5));
-    // 1h
-    let kl1h=await fetchKlines(sym,"1h",50);
-    let h1Sub=true;
+    let atr=atrCalc(klFechada);let atrPct=atr/precoFechado;let stopPct=Math.max(0.005,Math.min(0.012,atrPct*1.5));
+    // 2 - Suporte / Resistencia do dia - ultimas 96 velas = 24h
+    let highs=klFechada.slice(-96).map(k=>parseFloat(k[2]));let lows=klFechada.slice(-96).map(k=>parseFloat(k[3]));
+    let res=Math.max(...highs),sup=Math.min(...lows);
+    // 6 - Lateral / Choppy
+    let distEMA=Math.abs(e9-e21)/e21*100;
+    let lateral=distEMA<0.3;
+    let kl1h=await fetchKlines(sym,"1h",50);let h1Sub=true;
     if(kl1h){let c1=kl1h.map(k=>parseFloat(k[4]));h1Sub=ema(c1,9)>ema(c1,21)}
-    // Score V5 + EMA200
     let score=50;
     if(rsi>=45&&rsi<=65)score+=25;else if(rsi>70||rsi<30)score-=20;
     if(e9>e21)score+=15;else score-=15;
-    if(preco>e200)score+=10;else score-=10;
+    if(precoFechado>e200)score+=10;else score-=10;
     if(vr>1.2)score+=20;else if(vr<0.8)score-=20;
     if(!h1Sub)score-=10;
-    score=Math.max(0,Math.min(100,Math.round(score)));
-    let scoreMin=h1Sub?75:85;
-    if(nome==="Bitcoin"){let p96=closes[0];btcVar24=(preco-p96)/p96*100}
-    dados.push({sym,nome,preco,rsi,score,scoreMin,vr,e9,e21,e200,stopPct,h1Sub,kl,atrPct});
+    if(lateral)score-=15;
+    score=Math.max(0,Math.min(100,Math.round(score)));let scoreMin=h1Sub?75:85;
+    if(nome==="Bitcoin"){btcVar24=(preco-closesFull[0])/closesFull[0]*100}else{mediaAlts+=(preco-closesFull[0])/closesFull[0]*100}
+    // 7 - Calculadora banca
+    let risco=banca*0.01;
+    let tamanhoPos=risco/(stopPct||0.01);
+    dados.push({sym,nome,preco,precoFechado,rsi,score,scoreMin,vr,e9,e21,e200,stopPct,h1Sub,kl,sup,res,lateral,tamanhoPos,risco});
   }
-  dados.sort((a,b)=>b.score-a.score);
-  let btcCaindo=btcVar24<-1;
-  // STATUS
+  mediaAlts=mediaAlts/9;
+  dados.sort((a,b)=>b.score-a.score);let btcCaindo=btcVar24<-1;
   let st=document.getElementById('status');
-  if(bloqueado){st.className="status bad";st.innerHTML=`🌙 MADRUGADA ${H}:${String(M).padStart(2,'0')} - DORME • Nenhuma entrada liberada`}
-  else if(btcCaindo){st.className="status bad";st.innerHTML=`🛑 BTC CAINDO ${btcVar24.toFixed(2)}% - MERCADO RUIM, NÃO OPERA`}
-  else if(emNoticia){st.className="status warn";st.innerHTML=`⚠️ 14h30-16h - DADOS EUA / NOTÍCIA - Só entra se for MUITO seguro • ✅ LIBERADO ${H}:${String(M).padStart(2,'0')} | Max 2 trades`}
-  else{st.className="status ok";st.innerHTML=`✅ LIBERADO | Hora Brasil ${H}:${String(M).padStart(2,'0')} | BTC 24h ${btcVar24.toFixed(2)}% | Atualiza 30s | Max 2 trades`}
-
-  // TOP 3
+  let forca = mediaAlts>btcVar24+0.5?"🚀 ALTS VOANDO - Melhor hora p/ alts":(btcVar24>mediaAlts+0.5?"👑 BTC DOMINANDO - Cuidado com alts":"⚖️ Mercado equilibrado");
+  if(bloqueado){st.className="status bad";st.innerHTML=`🌙 MADRUGADA ${H}:${String(M).padStart(2,'0')} - DORME`}
+  else if(btcCaindo){st.className="status bad";st.innerHTML=`🛑 BTC CAINDO ${btcVar24.toFixed(2)}% - NÃO OPERA • ${forca}`}
+  else if(emNoticia){st.className="status warn";st.innerHTML=`⚠️ 14h30-16h DADOS EUA • ${forca}`}
+  else{st.className="status ok";st.innerHTML=`✅ LIBERADO ${H}:${String(M).padStart(2,'0')} | BTC ${btcVar24.toFixed(2)}% | Alts ${mediaAlts.toFixed(2)}% | ${forca}`}
+  // 5 - Historico
+  let h=JSON.parse(localStorage.getItem('histScanner')||'[]');
+  let ganhos=h.filter(x=>x.resultado==='GANHO').length, perdas=h.filter(x=>x.resultado==='STOP').length;
+  document.getElementById('hist').innerHTML=`📈 Histórico (salvo no celular): ${h.length} sinais • ✅ ${ganhos} ganhos • 🛑 ${perdas} stops • Últimos: ${h.slice(-3).map(x=>x.sym).join(', ')||'nenhum ainda'}`;
   let html="";
   dados.slice(0,3).forEach((d,i)=>{
-    let pode = d.score>=d.scoreMin && d.vr>1.2 && d.rsi>=45 && d.rsi<=65 && d.e9>d.e21 && d.preco>d.e200 && !bloqueado && !btcCaindo;
-    let podeAguardar = d.score>=65 && !pode && !bloqueado && !btcCaindo;
-    let cor = pode?"green":(podeAguardar?"yellow":"red");
-    let titulo = pode?`🟢 COMPRA - Score ${d.score}`:(podeAguardar?`🟡 AGUARDAR - Score ${d.score}`:`🔴 NÃO ENTRAR - Score ${d.score}`);
+    // 8 - Nao repetir sinal - verifica se ja deu sinal recente
+    let jaDeu=h.length&&h[h.length-1].sym===d.sym&&(Date.now()-h[h.length-1].t<30*60*1000);
+    let pode=d.score>=d.scoreMin&&d.vr>1.2&&d.rsi>=45&&d.rsi<=65&&d.e9>d.e21&&d.precoFechado>d.e200&&!bloqueado&&!btcCaindo&&!d.lateral&&!jaDeu;
+    let podeAguardar=d.score>=65&&!pode&&!bloqueado&&!btcCaindo;
+    let cor=pode?"green":(podeAguardar?"yellow":"red");
+    let titulo=pode?`🟢 COMPRA - Score ${d.score}`:(podeAguardar?`🟡 AGUARDAR - Score ${d.score}`:`🔴 NÃO ENTRAR - Score ${d.score}`);
     let motivo="";
     if(bloqueado)motivo="Bloqueado madrugada";
-    else if(btcCaindo)motivo="BTC caindo, mercado ruim";
+    else if(btcCaindo)motivo="BTC caindo";
+    else if(jaDeu)motivo="Sinal repetido - já deu há <30min, espera";
+    else if(d.lateral)motivo="Mercado de LADO - EMA embolada";
     else if(!d.h1Sub)motivo=`1h caindo - Exige ${d.scoreMin}+`;
-    else if(d.rsi>70)motivo="RSI Esticado (Risco Topo)";
-    else if(d.preco<d.e200)motivo="Abaixo da EMA 200";
+    else if(d.rsi>70)motivo="RSI Esticado";
+    else if(d.precoFechado<d.e200)motivo="Abaixo EMA 200";
     else if(d.vr<=1.2)motivo="Volume fraco";
     else if(d.score<d.scoreMin)motivo="Faltam confirmações";
-    else motivo="Aguardando confirmação";
-    let entrada=d.preco,stop=entrada*(1-d.stopPct),parcial=entrada*(1+d.stopPct),alvo=entrada*(1+d.stopPct*2);
+    else motivo="Aguardando vela fechar";
+    let entrada=d.precoFechado,stop=entrada*(1-d.stopPct),parcial=entrada*(1+d.stopPct),alvo=entrada*(1+d.stopPct*2);
     let fmt=(v)=>v>=1000?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):v.toFixed(4);
-    html+=`<div class="card ${cor}">
-      <div class="head"><b>#${i+1} ${d.nome} (${d.sym})</b><span class="price">R$ ${fmt(d.preco)}</span></div>
-      <span class="badge ${pode?'b-green':(podeAguardar?'b-yellow':'b-red')}">${titulo}</span>
-      <div class="motivo">${motivo} • 1h ${d.h1Sub?'✅ SUBINDO':'⚠️ CAINDO - Exige '+d.scoreMin+'+'}</div>
-      <div id="chart${i}" class="chart"></div>
-      <div class="grid">
-        <div><small>ENTRADA</small><b>R$ ${fmt(entrada)}</b><small>Agora</small></div>
-        <div><small>STOP</small><b class="down">R$ ${fmt(stop)}</b><small>-${(d.stopPct*100).toFixed(2)}%</small></div>
-        <div><small>VENDE METADE</small><b class="up">R$ ${fmt(parcial)}</b><small>+${(d.stopPct*100).toFixed(2)}%</small></div>
-        <div><small>ALVO FINAL</small><b class="up">R$ ${fmt(alvo)}</b><small>+${(d.stopPct*2*100).toFixed(2)}%</small></div>
-      </div>
-      <div class="checks">
-        <div>${d.preco>d.e200?'✅':'❌'} Acima EMA 200</div>
-        <div>${d.e9>d.e21?'✅':'❌'} EMA 9 > 21</div>
-        <div>${d.rsi>=45&&d.rsi<=65?'✅':'❌'} RSI ${d.rsi.toFixed(0)} ${d.rsi>70?'(Esticado)':''}</div>
-        <div>${d.vr>1.2?'✅':'❌'} Volume ${d.vr.toFixed(2)}x</div>
-      </div>
-      <div class="caminho"><b>👉 CAMINHADA:</b><br>1️⃣ ENTRA a <b>R$ ${fmt(entrada)}</b><br>2️⃣ Se cair, STOP a <b>R$ ${fmt(stop)}</b> (-${(d.stopPct*100).toFixed(2)}%)<br>3️⃣ Se subir, VENDE METADE a <b>R$ ${fmt(parcial)}</b> (+${(d.stopPct*100).toFixed(2)}%)<br>4️⃣ ALVO FINAL a <b>R$ ${fmt(alvo)}</b> (+${(d.stopPct*2*100).toFixed(2)}%)</div>
-    </div>`;
+    let textoOrdem=`${d.sym} - ENTRA ${fmt(entrada)} - STOP ${fmt(stop)} - VENDE METADE ${fmt(parcial)} - ALVO ${fmt(alvo)}`;
+    if(pode){salvarHist(d.sym,entrada,stop,alvo);let chave=d.sym+"_"+Math.floor(Date.now()/900000);if(ultimoAlerta[chave]!==true){ultimoAlerta[chave]=true;apitar();}}
+    html+=`<div class="card ${cor}"><div class="head"><b>#${i+1} ${d.nome} (${d.sym})</b><span class="price">R$ ${fmt(d.preco)}</span></div><span class="badge ${pode?'b-green':(podeAguardar?'b-yellow':'b-red')}">${titulo}</span><div class="motivo">${motivo} • Vela fechada ✅ • 1h ${d.h1Sub?'✅ SUBINDO':'⚠️ CAINDO'}</div><div class="sr"><div>🛡️ SUPORTE<br><b>R$ ${fmt(d.sup)}</b></div><div>🎯 RESISTÊNCIA<br><b>R$ ${fmt(d.res)}</b></div><div>📏 Dist. topo<br><b>${((d.res-d.preco)/d.preco*100).toFixed(2)}%</b></div></div><div id="chart${i}" class="chart"></div><div class="grid"><div><small>ENTRADA</small><b>R$ ${fmt(entrada)}</b><small>Vela fechada</small></div><div><small>STOP</small><b class="down">R$ ${fmt(stop)}</b><small>-${(d.stopPct*100).toFixed(2)}%</small></div><div><small>VENDE METADE</small><b class="up">R$ ${fmt(parcial)}</b><small>+${(d.stopPct*100).toFixed(2)}%</small></div><div><small>ALVO FINAL</small><b class="up">R$ ${fmt(alvo)}</b><small>+${(d.stopPct*2*100).toFixed(2)}%</small></div></div><div class="checks"><div>${d.precoFechado>d.e200?'✅':'❌'} Acima EMA 200</div><div>${d.e9>d.e21?'✅':'❌'} EMA 9 > 21</div><div>${d.rsi>=45&&d.rsi<=65?'✅':'❌'} RSI ${d.rsi.toFixed(0)}</div><div>${d.vr>1.2?'✅':'❌'} Volume ${d.vr.toFixed(2)}x</div><div>${!d.lateral?'✅':'❌'} ${d.lateral?'LATERAL':'Sem lateral'}</div><div>💰 Entrar com R$ ${d.tamanhoPos.toFixed(0)} • Perde max R$ ${d.risco.toFixed(2)}</div></div><div class="caminho"><b>👉 CAMINHADA:</b><br>1️⃣ ENTRA a <b>R$ ${fmt(entrada)}</b> com <b>R$ ${d.tamanhoPos.toFixed(0)}</b><br>2️⃣ Se cair, STOP a <b>R$ ${fmt(stop)}</b> (perde R$ ${d.risco.toFixed(2)})<br>3️⃣ Se subir, VENDE METADE a <b>R$ ${fmt(parcial)}</b><br>4️⃣ <b>🔒 TRAILING:</b> Bateu a metade? Sobe o STOP p/ <b>R$ ${fmt(entrada)}</b> - agora não perde mais!<br>5️⃣ ALVO FINAL a <b>R$ ${fmt(alvo)}</b></div><button class="btn btn-copy" onclick="copiar('${textoOrdem}',this)">📋 COPIAR ORDEM P/ BINANCE</button></div>`;
   });
   document.getElementById('lista').innerHTML=html;
-  // Charts
   dados.slice(0,3).forEach((d,i)=>{
-    let el=document.getElementById('chart'+i);
-    if(!el||!window.LightweightCharts)return;
+    let el=document.getElementById('chart'+i);if(!el||!window.LightweightCharts)return;
     let chart=LightweightCharts.createChart(el,{layout:{background:{color:'#111'},textColor:'#aaa'},grid:{vertLines:{color:'#222'},horzLines:{color:'#222'}},width:el.clientWidth,height:220,timeScale:{timeVisible:true}});
     let s=chart.addCandlestickSeries({upColor:'#00FF88',downColor:'#ff4444',wickUpColor:'#00FF88',wickDownColor:'#ff4444'});
     s.setData(d.kl.map(k=>({time:Math.floor(k[0]/1000),open:parseFloat(k[1]),high:parseFloat(k[2]),low:parseFloat(k[3]),close:parseFloat(k[4])})));
     chart.timeScale().fitContent();
   });
-  // Ranking
   let rhtml="";
   dados.forEach((d,i)=>{
-    let pode=d.score>=d.scoreMin&&!bloqueado&&!btcCaindo;
-    rhtml+=`<div class="row"><div><b>${i+1} ${d.nome} (${d.sym})</b><small>Score ${d.score} • RSI ${d.rsi.toFixed(0)} • ${d.h1Sub?'1h ✅':'1h ⚠️'}</small></div><div style="text-align:right"><b>R$ ${d.preco>=1000?d.preco.toLocaleString('pt-BR',{minimumFractionDigits:2}):d.preco.toFixed(4)}</b><small style="color:${pode?'#00FF88':(d.score>=65?'#FFAA00':'#ff4444')}">${pode?'COMPRA':(d.score>=65?'AGUARDAR':'NÃO ENTRAR')}</small></div></div>`;
+    let pode=d.score>=d.scoreMin&&!bloqueado&&!btcCaindo&&!d.lateral;
+    let txt=(bloqueado||btcCaindo)?'NÃO ENTRAR':(pode?'COMPRA':(d.score>=65?'AGUARDAR':'NÃO ENTRAR'));
+    let corTxt=(txt==='COMPRA')?'#00FF88':(txt==='AGUARDAR'?'#FFAA00':'#ff4444');
+    rhtml+=`<div class="row"><div><b>${i+1} ${d.nome} (${d.sym})</b><small>Score ${d.score} • RSI ${d.rsi.toFixed(0)} • Vol ${d.vr.toFixed(2)}x • ${d.h1Sub?'1h ✅':'1h ⚠️'} ${d.lateral?'• LATERAL':''}</small></div><div style="text-align:right"><b>R$ ${d.preco>=1000?d.preco.toLocaleString('pt-BR',{minimumFractionDigits:2}):d.preco.toFixed(4)}</b><small style="color:${corTxt}">${txt}</small></div></div>`;
   });
   document.getElementById('rank').innerHTML=rhtml;
 }
